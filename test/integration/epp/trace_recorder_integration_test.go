@@ -46,6 +46,7 @@ import (
 	"github.com/llm-d/llm-d-router/pkg/epp/framework/plugins/requesthandling/tracerecorder"
 	"github.com/llm-d/llm-d-router/pkg/epp/metadata"
 	fwkepp "github.com/llm-d/llm-d-router/test/framework/epp"
+	eppharness "github.com/llm-d/llm-d-router/test/framework/epp/harness"
 )
 
 const envTraceGoldenOutDir = "EPP_TRACE_GOLDEN_OUT_DIR"
@@ -110,8 +111,8 @@ dataLayer:
     - pluginRef: mock-metrics-source
 `, modelMyModelTarget, renderSrv.URL, outDir, stageDir, secFile)
 
-	h := NewTestHarness(ctx, t, WithStandardMode(), WithConfigText(cfgYAML)).WithBaseResources()
-	pods := []PodState{P(0, 0, 0.1, modelMyModelTarget)}
+	h := eppharness.NewTestHarness(ctx, t, eppharness.WithStandardMode(), eppharness.WithConfigText(cfgYAML)).WithBaseResources()
+	pods := []eppharness.PodState{eppharness.P(0, 0, 0.1, modelMyModelTarget)}
 	h.WithPods(pods).WaitForSync(len(pods), modelMyModel)
 	h.WaitForReadyPodsMetric(len(pods))
 
@@ -171,7 +172,7 @@ dataLayer:
 		)
 		reqs = append(reqs, respReqs...)
 
-		streamClient, err := extProcPb.NewExternalProcessorClient(h.grpcConn).Process(ctx)
+		streamClient, err := extProcPb.NewExternalProcessorClient(h.GRPCConn()).Process(ctx)
 		require.NoError(t, err)
 		responses, err := fwkepp.StreamedRequest(t, streamClient, reqs, len(reqs))
 		require.NoError(t, err)
@@ -195,7 +196,7 @@ dataLayer:
 		)
 		reqs = append(reqs, respReqs...)
 
-		streamClient, err := extProcPb.NewExternalProcessorClient(h.grpcConn).Process(ctx)
+		streamClient, err := extProcPb.NewExternalProcessorClient(h.GRPCConn()).Process(ctx)
 		require.NoError(t, err)
 		responses, err := fwkepp.StreamedRequest(t, streamClient, reqs, len(reqs))
 		require.NoError(t, err)
@@ -250,7 +251,7 @@ dataLayer:
 	}
 	{
 		discCtx, discCancel := context.WithCancel(ctx)
-		discClient, err := extProcPb.NewExternalProcessorClient(h.grpcConn).Process(discCtx)
+		discClient, err := extProcPb.NewExternalProcessorClient(h.GRPCConn()).Process(discCtx)
 		require.NoError(t, err)
 
 		discReqs := buildChatReq(rawSess2, s2Turn2Msgs)
@@ -300,7 +301,7 @@ dataLayer:
 			`{"error":{"message":"upstream internal error","type":"server_error"}}`,
 		)...)
 
-		errClient, err := extProcPb.NewExternalProcessorClient(h.grpcConn).Process(ctx)
+		errClient, err := extProcPb.NewExternalProcessorClient(h.GRPCConn()).Process(ctx)
 		require.NoError(t, err)
 		responses, err := fwkepp.StreamedRequest(t, errClient, errReqs, 4)
 		require.NoError(t, err)

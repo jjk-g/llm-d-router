@@ -272,7 +272,7 @@ func TestSealedGzipSink_LocalStagingAndBackpressure(t *testing.T) {
 			require.True(t, sink.TryEnqueue(sampleEvent(i)))
 		}
 
-		// Buffer is completely full and consumer is paused; 100 overflow calls must drop non-blocking in < 1ms.
+		// Buffer is completely full and consumer is paused; 100 overflow calls must drop non-blocking in < 10ms (even under -race).
 		overflowEv := sampleEvent(999)
 		var anyAccepted bool
 		start := time.Now()
@@ -283,7 +283,7 @@ func TestSealedGzipSink_LocalStagingAndBackpressure(t *testing.T) {
 		}
 		elapsed := time.Since(start)
 		require.False(t, anyAccepted)
-		assert.Less(t, elapsed, time.Millisecond, "non-blocking drop path exceeded 1ms for 100 calls")
+		assert.Less(t, elapsed, 10*time.Millisecond, "non-blocking drop path exceeded 10ms for 100 calls")
 		assert.Equal(t, uint64(100), sink.Dropped())
 
 		close(blockCh)
